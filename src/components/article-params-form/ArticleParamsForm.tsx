@@ -1,6 +1,6 @@
 import { ArrowButton } from 'src/ui/arrow-button';
 import { Button } from 'src/ui/button';
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { clsx } from 'clsx';
 import styles from './ArticleParamsForm.module.scss';
 import { Select } from 'src/ui/select';
@@ -29,10 +29,32 @@ export const ArticleParamsForm = ({
 	resetForm: () => void;
 }) => {
 	const [isOpen, setIsOpen] = useState(false);
+	const rootRef = useRef<HTMLDivElement>(null);
 
 	const handleClick = () => {
 		setIsOpen(!isOpen);
 	};
+
+	useEffect(() => {
+		const handleOverlayClick = (event: MouseEvent) => {
+			const { target } = event;
+			if (
+				target instanceof Node &&
+				rootRef.current &&
+				!rootRef.current.contains(target)
+			) {
+				if (isOpen) {
+					setIsOpen(false);
+				}
+			}
+		};
+
+		document.addEventListener('click', handleOverlayClick);
+
+		return () => {
+			document.removeEventListener('click', handleOverlayClick);
+		};
+	}, [isOpen]);
 
 	const handleFontChange = (selected: OptionType) => {
 		setFormState({
@@ -69,13 +91,17 @@ export const ArticleParamsForm = ({
 		});
 	};
 
+	const handleFormClick = (e: React.MouseEvent) => {
+		e.stopPropagation();
+	};
+
 	const asideMenuStyle = clsx({
 		[styles.container]: true,
 		[styles.container_open]: isOpen,
 	});
 
 	return (
-		<>
+		<div ref={rootRef}>
 			<ArrowButton isOpen={isOpen} onClick={handleClick} />
 			<aside className={asideMenuStyle}>
 				{isOpen && (
@@ -84,10 +110,11 @@ export const ArticleParamsForm = ({
 						onSubmit={(e) => {
 							e.preventDefault();
 							applyChanges();
-						}}>
+						}}
+						onClick={handleFormClick}>
 						<div style={{ marginBottom: '50px' }}>
 							<Text weight={800} size={31} uppercase>
-								Задайте параметры
+								<h1>Задайте параметры</h1>
 							</Text>
 						</div>
 						<Select
@@ -125,6 +152,7 @@ export const ArticleParamsForm = ({
 							onChange={handleСontentWidthArrChange}
 						/>
 						<div className={styles.bottomContainer}>
+							{/*Просьба дать ссылку на учебный материал по onReset и onSubmit, вообще ничего найти не могу - нет понимания никакого, что необходимо поменять*/}
 							<Button
 								title='Сбросить'
 								htmlType='reset'
@@ -141,6 +169,6 @@ export const ArticleParamsForm = ({
 					</form>
 				)}
 			</aside>
-		</>
+		</div>
 	);
 };
